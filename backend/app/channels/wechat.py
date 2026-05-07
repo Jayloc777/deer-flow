@@ -215,8 +215,8 @@ class WechatChannel(Channel):
         }
     )
 
-    def __init__(self, bus: MessageBus, config: dict[str, Any]) -> None:
-        super().__init__(name="wechat", bus=bus, config=config)
+    def __init__(self, bus: MessageBus, config: dict[str, Any], name: str = "wechat") -> None:
+        super().__init__(name=name, bus=bus, config=config)
         self._main_loop: asyncio.AbstractEventLoop | None = None
         self._poll_task: asyncio.Task | None = None
         self._client: httpx.AsyncClient | None = None

@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 if TYPE_CHECKING:
     from deerflow.config.app_config import AppConfig
 
-# Channel name → import path for lazy loading
+# Channel type → import path for lazy loading
 _CHANNEL_REGISTRY: dict[str, str] = {
     "dingtalk": "app.channels.dingtalk:DingTalkChannel",
     "discord": "app.channels.discord:DiscordChannel",
@@ -66,7 +66,13 @@ class ChannelService:
         langgraph_url = _resolve_service_url(config, "langgraph_url", _CHANNELS_LANGGRAPH_URL_ENV, DEFAULT_LANGGRAPH_URL)
         gateway_url = _resolve_service_url(config, "gateway_url", _CHANNELS_GATEWAY_URL_ENV, DEFAULT_GATEWAY_URL)
         default_session = config.pop("session", None)
-        channel_sessions = {name: channel_config.get("session") for name, channel_config in config.items() if isinstance(channel_config, dict)}
+        
+        # 收集所有通道实例的 session 配置，包括自定义命名的实例
+        channel_sessions = {}
+        for name, channel_config in config.items():
+            if isinstance(channel_config, dict):
+                channel_sessions[name] = channel_config.get("session")
+        
         self.manager = ChannelManager(
             bus=self.bus,
             store=self.store,
@@ -100,23 +106,26 @@ class ChannelService:
 
         await self.manager.start()
 
-        for name, channel_config in self._config.items():
+        for instance_name, channel_config in self._config.items():
             if not isinstance(channel_config, dict):
                 continue
             if not channel_config.get("enabled", False):
-                cred_keys = _CHANNEL_CREDENTIAL_KEYS.get(name, [])
+                # 确定通道类型，用于检查凭据
+                channel_type = channel_config.get("type", instance_name)
+                cred_keys = _CHANNEL_CREDENTIAL_KEYS.get(channel_type, [])
                 has_creds = any(not isinstance(channel_config.get(k), bool) and channel_config.get(k) is not None and str(channel_config[k]).strip() for k in cred_keys)
                 if has_creds:
                     logger.warning(
-                        "Channel '%s' has credentials configured but is disabled. Set enabled: true under channels.%s in config.yaml to activate it.",
-                        name,
-                        name,
+                        "Channel instance '%s' (type: %s) has credentials configured but is disabled. Set enabled: true under channels.%s in config.yaml to activate it.",
+                        instance_name,
+                        channel_type,
+                        instance_name,
                     )
                 else:
-                    logger.info("Channel %s is disabled, skipping", name)
+                    logger.info("Channel %s is disabled, skipping", instance_name)
                 continue
 
-            await self._start_channel(name, channel_config)
+            await self._start_channel(instance_name, channel_config)
 
         self._running = True
         logger.info("ChannelService started with channels: %s", list(self._channels.keys()))
@@ -135,27 +144,30 @@ class ChannelService:
         self._running = False
         logger.info("ChannelService stopped")
 
-    async def restart_channel(self, name: str) -> bool:
+    async def restart_channel(self, instance_name: str) -> bool:
         """Restart a specific channel. Returns True if successful."""
-        if name in self._channels:
+        if instance_name in self._channels:
             try:
-                await self._channels[name].stop()
+                await self._channels[instance_name].stop()
             except Exception:
-                logger.exception("Error stopping channel %s for restart", name)
-            del self._channels[name]
+                logger.exception("Error stopping channel %s for restart", instance_name)
+            del self._channels[instance_name]
 
-        config = self._config.get(name)
+        config = self._config.get(instance_name)
         if not config or not isinstance(config, dict):
-            logger.warning("No config for channel %s", name)
+            logger.warning("No config for channel instance %s", instance_name)
             return False
 
-        return await self._start_channel(name, config)
+        return await self._start_channel(instance_name, config)
 
-    async def _start_channel(self, name: str, config: dict[str, Any]) -> bool:
+    async def _start_channel(self, instance_name: str, config: dict[str, Any]) -> bool:
         """Instantiate and start a single channel."""
-        import_path = _CHANNEL_REGISTRY.get(name)
+        # 确定通道类型，可以通过 type 字段显式指定，或者默认使用实例名
+        channel_type = config.get("type", instance_name)
+        
+        import_path = _CHANNEL_REGISTRY.get(channel_type)
         if not import_path:
-            logger.warning("Unknown channel type: %s", name)
+            logger.warning("Unknown channel type: %s (for instance %s)", channel_type, instance_name)
             return False
 
         try:
@@ -163,35 +175,38 @@ class ChannelService:
 
             channel_cls = resolve_class(import_path, base_class=None)
         except Exception:
-            logger.exception("Failed to import channel class for %s", name)
+            logger.exception("Failed to import channel class for type %s (instance %s)", channel_type, instance_name)
             return False
 
         try:
-            channel = channel_cls(bus=self.bus, config=config)
-            self._channels[name] = channel
+            # 传入自定义实例名
+            channel = channel_cls(bus=self.bus, config=config, name=instance_name)
+            self._channels[instance_name] = channel
             await channel.start()
             if not channel.is_running:
-                self._channels.pop(name, None)
-                logger.error("Channel %s did not enter a running state after start()", name)
+                self._channels.pop(instance_name, None)
+                logger.error("Channel %s (instance %s) did not enter a running state after start()", channel_type, instance_name)
                 return False
-            logger.info("Channel %s started", name)
+            logger.info("Channel instance '%s' (type: %s) started", instance_name, channel_type)
             return True
         except Exception:
-            self._channels.pop(name, None)
-            logger.exception("Failed to start channel %s", name)
+            self._channels.pop(instance_name, None)
+            logger.exception("Failed to start channel instance %s (type: %s)", instance_name, channel_type)
             return False
 
     def get_status(self) -> dict[str, Any]:
         """Return status information for all channels."""
         channels_status = {}
-        for name in _CHANNEL_REGISTRY:
-            config = self._config.get(name, {})
-            enabled = isinstance(config, dict) and config.get("enabled", False)
-            running = name in self._channels and self._channels[name].is_running
-            channels_status[name] = {
-                "enabled": enabled,
-                "running": running,
-            }
+        for instance_name, config in self._config.items():
+            if isinstance(config, dict):
+                channel_type = config.get("type", instance_name)
+                enabled = config.get("enabled", False)
+                running = instance_name in self._channels and self._channels[instance_name].is_running
+                channels_status[instance_name] = {
+                    "type": channel_type,
+                    "enabled": enabled,
+                    "running": running,
+                }
         return {
             "service_running": self._running,
             "channels": channels_status,

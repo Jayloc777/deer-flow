@@ -43,8 +43,8 @@ class FeishuChannel(Channel):
         5. Bot adds "DONE" emoji reaction to the original message
     """
 
-    def __init__(self, bus: MessageBus, config: dict[str, Any]) -> None:
-        super().__init__(name="feishu", bus=bus, config=config)
+    def __init__(self, bus: MessageBus, config: dict[str, Any], name: str = "feishu") -> None:
+        super().__init__(name=name, bus=bus, config=config)
         self._thread: threading.Thread | None = None
         self._main_loop: asyncio.AbstractEventLoop | None = None
         self._api_client = None

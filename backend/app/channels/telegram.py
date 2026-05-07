@@ -21,8 +21,8 @@ class TelegramChannel(Channel):
         - ``allowed_users``: (optional) List of allowed Telegram user IDs. Empty = allow all.
     """
 
-    def __init__(self, bus: MessageBus, config: dict[str, Any]) -> None:
-        super().__init__(name="telegram", bus=bus, config=config)
+    def __init__(self, bus: MessageBus, config: dict[str, Any], name: str = "telegram") -> None:
+        super().__init__(name=name, bus=bus, config=config)
         self._application = None
         self._thread: threading.Thread | None = None
         self._tg_loop: asyncio.AbstractEventLoop | None = None

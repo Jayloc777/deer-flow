@@ -121,8 +121,8 @@ def _adapt_markdown_for_dingtalk(text: str) -> str:
 class DingTalkChannel(Channel):
     """DingTalk IM channel using Stream Push (WebSocket, no public IP needed)."""
 
-    def __init__(self, bus: MessageBus, config: dict[str, Any]) -> None:
-        super().__init__(name="dingtalk", bus=bus, config=config)
+    def __init__(self, bus: MessageBus, config: dict[str, Any], name: str = "dingtalk") -> None:
+        super().__init__(name=name, bus=bus, config=config)
         self._thread: threading.Thread | None = None
         self._main_loop: asyncio.AbstractEventLoop | None = None
         self._client_id: str = ""

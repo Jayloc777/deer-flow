@@ -19,8 +19,8 @@ logger = logging.getLogger(__name__)
 
 
 class WeComChannel(Channel):
-    def __init__(self, bus: MessageBus, config: dict[str, Any]) -> None:
-        super().__init__(name="wecom", bus=bus, config=config)
+    def __init__(self, bus: MessageBus, config: dict[str, Any], name: str = "wecom") -> None:
+        super().__init__(name=name, bus=bus, config=config)
         self._bot_id: str | None = None
         self._bot_secret: str | None = None
         self._ws_client = None

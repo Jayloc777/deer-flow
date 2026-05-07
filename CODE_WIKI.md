@@ -353,6 +353,48 @@ channels:
     allowed_users: []
 ```
 
+#### 多机器人绑定智能体配置（以 WeCom 为例）
+现在你可以配置多个同类型的 IM 机器人，并将每个机器人绑定到不同的智能体：
+
+```yaml
+channels:
+  langgraph_url: http://localhost:8001/api
+  gateway_url: http://localhost:8001
+  
+  # 销售机器人 - 绑定到 sales-agent
+  wecom-sales:
+    type: wecom
+    enabled: true
+    bot_id: $WECOM_SALES_BOT_ID
+    bot_secret: $WECOM_SALES_BOT_SECRET
+    session:
+      assistant_id: sales-agent
+      context:
+        thinking_enabled: true
+  
+  # 客服机器人 - 绑定到 support-agent
+  wecom-support:
+    type: wecom
+    enabled: true
+    bot_id: $WECOM_SUPPORT_BOT_ID
+    bot_secret: $WECOM_SUPPORT_BOT_SECRET
+    session:
+      assistant_id: support-agent
+      context:
+        thinking_enabled: true
+```
+
+**说明**：
+- 使用 `type` 字段显式指定通道类型，实例名（如 `wecom-sales`）可以任意定义
+- 每个机器人实例可以有独立的 `session` 配置来绑定到不同的智能体
+- 当用户与 `wecom-sales` 机器人对话时，消息将路由到 `sales-agent`
+- 当用户与 `wecom-support` 机器人对话时，消息将路由到 `support-agent`
+
+#### 配置说明
+- `type`：可选，显式指定通道类型（如 `wecom`、`telegram`、`feishu` 等）。如果未指定，将使用配置键作为类型。
+- `session.assistant_id`：指定该通道绑定的智能体名称
+- 其他通道类型（Telegram、Feishu、Slack、WeChat、DingTalk）也支持同样的多实例配置方式
+
 ---
 
 ## API 文档

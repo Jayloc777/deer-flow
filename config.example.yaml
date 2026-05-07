@@ -984,6 +984,28 @@ run_events:
 #     bot_id: $WECOM_BOT_ID
 #     bot_secret: $WECOM_BOT_SECRET
 #
+#   # 多 WeCom 机器人示例 - 每个机器人可以绑定到不同的智能体
+#   # 你可以配置多个 WeCom 机器人，每个机器人使用独立的 bot_id 和 bot_secret
+#   # 每个机器人可以配置独立的 session 来绑定到不同的智能体
+#   wecom-sales:
+#     type: wecom
+#     enabled: false
+#     bot_id: $WECOM_SALES_BOT_ID
+#     bot_secret: $WECOM_SALES_BOT_SECRET
+#     session:
+#       assistant_id: sales-agent
+#       context:
+#         thinking_enabled: true
+#   wecom-support:
+#     type: wecom
+#     enabled: false
+#     bot_id: $WECOM_SUPPORT_BOT_ID
+#     bot_secret: $WECOM_SUPPORT_BOT_SECRET
+#     session:
+#       assistant_id: support-agent
+#       context:
+#         thinking_enabled: true
+#
 #   dingtalk:
 #     enabled: false
 #     client_id: $DINGTALK_CLIENT_ID
