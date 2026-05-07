@@ -222,6 +222,11 @@ export const enUS: Translations = {
     agentCreated: "Agent created!",
     startChatting: "Start chatting",
     backToGallery: "Back to Gallery",
+    modelStepTitle: "Select a Model",
+    modelStepHint: "Choose which LLM model this agent will use.",
+    modelStepPlaceholder: "Select model",
+    modelStepContinue: "Continue",
+    modelNone: "Use default model",
   },
 
   // Breadcrumb

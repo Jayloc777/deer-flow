@@ -353,6 +353,21 @@ channels:
     allowed_users: []
 ```
 
+#### 智能体模型配置
+每个自定义智能体可以配置使用不同的 LLM 模型。在创建智能体时，你可以选择一个特定的模型，该智能体将始终使用这个模型进行对话。
+
+**配置示例**（在智能体的 `config.yaml` 中）：
+```yaml
+name: sales-agent
+description: Sales assistant agent
+model: minimax  # 指定使用 minimax 模型
+```
+
+**模型解析优先级**：
+1. 请求级别的模型指定（通过 API 参数传入）
+2. 智能体配置中的模型（`model` 字段）
+3. 全局默认模型（在 `config.yaml` 中配置）
+
 #### 多机器人绑定智能体配置（以 WeCom 为例）
 现在你可以配置多个同类型的 IM 机器人，并将每个机器人绑定到不同的智能体：
 
