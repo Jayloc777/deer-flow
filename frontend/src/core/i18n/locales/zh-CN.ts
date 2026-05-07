@@ -210,6 +210,11 @@ export const zhCN: Translations = {
     agentCreated: "智能体已创建！",
     startChatting: "开始对话",
     backToGallery: "返回 Gallery",
+    modelStepTitle: "选择模型",
+    modelStepHint: "选择此智能体将使用的 LLM 模型。",
+    modelStepPlaceholder: "选择模型",
+    modelStepContinue: "继续",
+    modelNone: "使用默认模型",
   },
 
   // Breadcrumb

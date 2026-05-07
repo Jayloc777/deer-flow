@@ -43,8 +43,8 @@ class SlackChannel(Channel):
           scalar values are treated as a single string with a warning.
     """
 
-    def __init__(self, bus: MessageBus, config: dict[str, Any]) -> None:
-        super().__init__(name="slack", bus=bus, config=config)
+    def __init__(self, bus: MessageBus, config: dict[str, Any], name: str = "slack") -> None:
+        super().__init__(name=name, bus=bus, config=config)
         self._socket_client = None
         self._web_client = None
         self._loop: asyncio.AbstractEventLoop | None = None

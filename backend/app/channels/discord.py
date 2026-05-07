@@ -23,8 +23,8 @@ class DiscordChannel(Channel):
         - ``allowed_guilds``: (optional) List of allowed Discord guild IDs. Empty = allow all.
     """
 
-    def __init__(self, bus: MessageBus, config: dict[str, Any]) -> None:
-        super().__init__(name="discord", bus=bus, config=config)
+    def __init__(self, bus: MessageBus, config: dict[str, Any], name: str = "discord") -> None:
+        super().__init__(name=name, bus=bus, config=config)
         self._bot_token = str(config.get("bot_token", "")).strip()
         self._allowed_guilds: set[int] = set()
         for guild_id in config.get("allowed_guilds", []):
